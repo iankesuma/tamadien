@@ -42,7 +42,7 @@ export default function MainTab() {
       </div>
 
       <div className="card mt12">
-        <div className="card-title"><Pxi k="warning" size={18} /></div>
+        <div className="card-title"><Pxi k="warning" size={18} /> Aturan hadiah</div>
         <p className="sub">
           Lari Berkah dan Dungeon terkunci saat fase Telur. Skor dikonversi server: Lari memakai 25 skor = 1 poin,
           game lain dibatasi cap masing-masing dan cap total 150 poin per hari.

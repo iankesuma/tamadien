@@ -117,7 +117,7 @@ export default function Characters() {
                 <div className="nm">{c.id} · {c.nama}</div>
                 <div className="an">{c.hewan}</div>
                 <div className="tm">{c.tema} · {c.rarity}</div>
-                <div className={`st ${st.cls}`}>{st.text}</div>
+                {!(c.type === 'beli' && !isOwned) && <div className={`st ${st.cls}`}>{st.text}</div>}
                 {c.type === 'beli' && !isOwned && (
                   <button className="btn sm amber" disabled={pet.points < c.price} onClick={() => buy(c)}>
                     Beli {c.price}⭐
