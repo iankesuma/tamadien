@@ -57,6 +57,7 @@ export default function Garden() {
               <div className="soil" />
               {g.seed ? (
                 <>
+                  <div className="sub" style={{ position: 'relative', zIndex: 2, fontWeight: 900 }}>Petak {g.plot + 1}</div>
                   <img className="crop" src={cropArt(g.crop, Math.max(0, stage))} alt={g.seed.name} />
                   <div className="plabel">{ready(g) ? 'Siap Panen!' : !g.watered ? 'Siram yuk' : 'Tumbuh…'}</div>
                   <div className="pbar"><i style={{ width: `${Math.round((g.watered ? grow(g) : 0) * 100)}%` }} /></div>
@@ -74,10 +75,11 @@ export default function Garden() {
                 </>
               ) : (
                 <>
-                  <img className="crop" src={cropArt('wortel', 0)} alt="" style={{ opacity: 0.35 }} />
+                  <div className="sub" style={{ position: 'relative', zIndex: 2, fontWeight: 900 }}>Petak {g.plot + 1}</div>
+                  <img className="crop" src={cropArt('wortel', 0)} alt="" style={{ opacity: 0.75 }} />
                   <div className="plabel">Siap ditanami</div>
                   <div className="pbar"><i style={{ width: '0%' }} /></div>
-                  <button className="btn dark" onClick={() => setPickPlot(g.plot)}>Tanam</button>
+                  <button className="btn ghost" onClick={() => setPickPlot(g.plot)}>Tanam</button>
                 </>
               )}
             </div>
