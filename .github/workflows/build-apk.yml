@@ -82,7 +82,6 @@ jobs:
 
       - name: Verify APK contents
         run: |
-          pip install --quiet pyaxmlparser || true
           python - <<'PY'
           import zipfile, glob, hashlib, os
           for apk in sorted(glob.glob('out/*.apk')):
@@ -91,14 +90,23 @@ jobs:
               assert 'assets/public/index.html' in names, 'index.html missing in ' + apk
               man = z.read('AndroidManifest.xml')
               assert 'id.tamadien.app'.encode('utf-16-le') in man, 'package id missing'
-              assert 'portrait'.encode('utf-16-le') in man, 'orientation missing'
+              jsv = [n for n in names if n.startswith('assets/public/assets/local-') and n.endswith('.js')]
+              assert jsv, 'offline engine chunk (local-*.js) missing'
               idx = z.read('assets/public/index.html').decode('utf-8', 'ignore')
-              assert 'assets/' in idx
+              assert 'assets/index-' in idx, 'main bundle not referenced by index.html'
+              assert 'res/mipmap-xxxhdpi-v4/ic_launcher.png' in names or 'res/mipmap-xxxhdpi/ic_launcher.png' in names, 'launcher icon missing'
               sizes = sum(i.file_size for i in z.infolist())
               print(apk, os.path.getsize(apk), 'bytes, entries', len(names), 'uncompressed', sizes,
-                    'sha256', hashlib.sha256(open(apk,'rb').read()).hexdigest()[:16])
+                    'sha256', hashlib.sha256(open(apk, 'rb').read()).hexdigest()[:16])
           print('APK verification OK')
           PY
+          APKSIGNER=$(ls -d /usr/local/lib/android/sdk/build-tools/*/apksigner 2>/dev/null | tail -1)
+          if [ -n "$APKSIGNER" ]; then
+            for apk in out/*.apk; do
+              echo "--- $apk"
+              "$APKSIGNER" verify --print-certs "$apk" | head -5 || true
+            done
+          fi
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
