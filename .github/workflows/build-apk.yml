@@ -1,0 +1,106 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Engine tests
+        run: npm test
+
+      - name: Build web (offline/local mode)
+        working-directory: client
+        env:
+          VITE_LOCAL_MODE: '1'
+        run: npx vite build
+
+      - name: Capacitor sync
+        working-directory: client
+        run: npx cap sync android
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Decode release keystore
+        if: ${{ secrets.TD_KEYSTORE_B64 != '' }}
+        env:
+          KS_B64: ${{ secrets.TD_KEYSTORE_B64 }}
+        run: echo "$KS_B64" | base64 -d > client/android/app/tamadien-release.p12
+
+      - name: Gradle build
+        working-directory: client/android
+        env:
+          KEYSTORE_PATH: ${{ secrets.TD_KEYSTORE_B64 != '' && 'tamadien-release.p12' || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.TD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TD_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp client/android/app/build/outputs/apk/debug/app-debug.apk out/Tamadien-1.0.0-debug.apk
+          if [ -f client/android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp client/android/app/build/outputs/apk/release/app-release.apk out/Tamadien-1.0.0-release.apk
+          fi
+          ls -la out
+          sha256sum out/*.apk
+
+      - name: Verify APK contents
+        run: |
+          pip install --quiet pyaxmlparser || true
+          python - <<'PY'
+          import zipfile, glob, hashlib, os
+          for apk in sorted(glob.glob('out/*.apk')):
+              z = zipfile.ZipFile(apk)
+              names = z.namelist()
+              assert 'assets/public/index.html' in names, 'index.html missing in ' + apk
+              man = z.read('AndroidManifest.xml')
+              assert 'id.tamadien.app'.encode('utf-16-le') in man, 'package id missing'
+              assert 'portrait'.encode('utf-16-le') in man, 'orientation missing'
+              idx = z.read('assets/public/index.html').decode('utf-8', 'ignore')
+              assert 'assets/' in idx
+              sizes = sum(i.file_size for i in z.infolist())
+              print(apk, os.path.getsize(apk), 'bytes, entries', len(names), 'uncompressed', sizes,
+                    'sha256', hashlib.sha256(open(apk,'rb').read()).hexdigest()[:16])
+          print('APK verification OK')
+          PY
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tamadien-1.0.0-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.0.0-apk --yes 2>/dev/null || true
+          gh release create v1.0.0-apk out/*.apk \
+            --title "Tamadien 1.0.0 — APK" \
+            --notes "Tamadien — Telurnya Iman. APK offline (server engine + SQLite ikut di dalam aplikasi). Build otomatis dari commit ${{ github.sha }}."
