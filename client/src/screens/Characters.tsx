@@ -123,7 +123,7 @@ export default function Characters() {
                     Beli {c.price}⭐
                   </button>
                 )}
-                {isOwned && c.type !== 'beli' && <div className="st">✓ dimiliki</div>}
+
               </div>
             );
           })}
