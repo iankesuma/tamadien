@@ -42,21 +42,33 @@ jobs:
           java-version: '21'
 
       - name: Decode release keystore
-        if: ${{ secrets.TD_KEYSTORE_B64 != '' }}
+        id: ks
         env:
           KS_B64: ${{ secrets.TD_KEYSTORE_B64 }}
-        run: echo "$KS_B64" | base64 -d > client/android/app/tamadien-release.p12
+        run: |
+          if [ -n "$KS_B64" ]; then
+            printf '%s' "$KS_B64" | base64 -d > client/android/app/tamadien-release.p12
+            echo "have=1" >> "$GITHUB_OUTPUT"
+            echo "keystore decoded"
+          else
+            echo "have=0" >> "$GITHUB_OUTPUT"
+            echo "no keystore secret, building debug only"
+          fi
 
       - name: Gradle build
         working-directory: client/android
         env:
-          KEYSTORE_PATH: ${{ secrets.TD_KEYSTORE_B64 != '' && 'tamadien-release.p12' || '' }}
+          KEYSTORE_PATH: ${{ steps.ks.outputs.have == '1' && 'tamadien-release.p12' || '' }}
           KEYSTORE_PASSWORD: ${{ secrets.TD_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.TD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.TD_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug assembleRelease
+          if [ "${{ steps.ks.outputs.have }}" = "1" ]; then
+            ./gradlew --no-daemon assembleDebug assembleRelease
+          else
+            ./gradlew --no-daemon assembleDebug
+          fi
 
       - name: Collect APKs
         run: |
