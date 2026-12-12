@@ -7,7 +7,7 @@ import { useApp, Pxi, Modal, Section, Toggle, fmtDate, fmtTime } from '../ui';
 type Tab = 'verify' | 'progress' | 'manage';
 
 export default function ParentScreen({ onExit }: { onExit: () => void }) {
-  const { state, act, showToast, refresh } = useApp();
+  const { state, act, showToast, refresh, confirm } = useApp();
   const [tab, setTab] = useState<Tab>('verify');
   const [dash, setDash] = useState<any>(null);
   const [hist, setHist] = useState<any[] | null>(null);
@@ -278,6 +278,38 @@ function Manage() {
             pengaturan orang tua tetap tersimpan.
           </p>
           <button className="btn berry block mt8" onClick={() => setResetOpen(true)}>Reset hewan</button>
+          <button
+            className="btn dark block mt8"
+            onClick={() =>
+              confirm(
+                'Hapus SEMUA data Tamadien di perangkat ini? Profil, poin, tugas, kebun, dan lencana akan hilang permanen.',
+                async () => {
+                  const mod = await import('../local');
+                  await (mod as any).resetLocalData?.();
+                  try { localStorage.removeItem('tamadien_db_v1'); } catch { /* ignore */ }
+                  location.reload();
+                },
+                'Ya, hapus semua',
+              )
+            }
+          >
+            Hapus semua data di perangkat
+          </button>
+        </div>
+      </Section>
+
+      <Section title="Tentang & Privasi">
+        <div className="card">
+          <p className="sub">
+            <b>Tamadien 1.0.0</b> — tidak mengumpulkan data pribadi. Nama anak, poin, tugas, dan PIN (hash) hanya
+            tersimpan di perangkat ini; tidak ada iklan, analitik, akun daring, atau pembelian.
+          </p>
+          <p className="sub mt8" style={{ userSelect: 'text' }}>
+            Kebijakan privasi: iankesuma.github.io/tamadien/privacy.html
+          </p>
+          <p className="sub mt8" style={{ userSelect: 'text' }}>
+            Kontak pengembang: siliankesuma01@gmail.com
+          </p>
         </div>
       </Section>
 

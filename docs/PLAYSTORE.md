@@ -57,12 +57,12 @@ YANG ADA DI DALAMNYA
 • 23 lencana, dan setiap perayaan naik level.
 • Belajar: Juz Amma 37 surah, 30 doa harian, 99 Asmaul Husna, tata cara wudu dan sholat, huruf hijaiyah.
 • Jadwal sholat untuk 33 kota di Indonesia, lengkap dengan tanggal Hijriah dan mode Ramadan.
-• Beberapa profil anak dalam satu perangkat, dan mode tidur untuk malam hari.
+• Beberapa profil anak dalam satu perangkat (maksimal 4).
 
 UNTUK ORANG TUA
 • Verifikasi tugas per kategori (ibadah, sekolah, rumah) dengan saklar.
 • Dashboard 7 hari: poin, tugas selesai, kebiasaan, dan riwayat keputusan.
-• Kelola tugas dan tambah tugas sendiri, atur hemat kuota waktu, kelola profil, dan reset hewan tanpa menghapus poin.
+• Kelola tugas dan tambah tugas sendiri, atur suara & saklar verifikasi, kelola profil, dan reset hewan tanpa menghapus poin.
 • Semua pengaturan penting di balik PIN orang tua.
 
 AMAN DAN TANPA IKLAN

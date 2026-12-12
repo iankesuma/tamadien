@@ -122,10 +122,24 @@ jobs:
           APKSIGNER=$(ls -d /usr/local/lib/android/sdk/build-tools/*/apksigner 2>/dev/null | tail -1)
           if [ -n "$APKSIGNER" ]; then
             for apk in out/*.apk; do
-              echo "--- $apk"
-              "$APKSIGNER" verify --print-certs "$apk" | head -5 || true
+              echo "--- signature $apk"
+              CERTS=$("$APKSIGNER" verify --print-certs "$apk")
+              echo "$CERTS" | grep -E "Signer #1 certificate DN|Verified using v[0-9]" | head -6
+              if [ "$apk" = "out/Tamadien-1.0.0-release.apk" ]; then
+                echo "$CERTS" | grep -q "CN=Android Debug" && { echo "release APK ditandatangani debug key — bukan untuk Play"; exit 1; }
+              fi
             done
           fi
+          echo "--- permission & label"
+          for apk in out/*.apk; do
+            BADGING=$("$AAPT" dump badging "$apk")
+            echo "$BADGING" | grep -E "^uses-permission:|^application-label:|^application-icon-|^application-debuggable" || true
+            if echo "$BADGING" | grep -q "application-debuggable"; then
+              [ "$apk" = "out/Tamadien-1.0.0-release.apk" ] && { echo "release APK debuggable"; exit 1; }
+            fi
+            EXTRA=$(echo "$BADGING" | grep -E "^uses-permission:" | grep -v "android.permission.INTERNET" || true)
+            if [ -n "$EXTRA" ]; then echo "PERINGATAN izin tambahan:"; echo "$EXTRA"; fi
+          done
 
       - name: Verify AAB (Play Store)
         run: |
