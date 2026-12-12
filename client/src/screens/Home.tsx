@@ -153,7 +153,10 @@ export default function Home() {
           className={`pet ${bounce ? 'bounce' : 'idle'}`}
           src={spriteURL(ch, { phase: pet.phase, equipped: pet.equipped }, 110)}
           alt={pet.name}
-          style={{ transform: `translate3d(${(pos.x / 100) * roomSize.w}px, ${(pos.y / 100) * roomSize.h}px, 0)` }}
+          style={{
+            ['--px' as any]: `${Math.round((pos.x / 100) * roomSize.w)}px`,
+            ['--py' as any]: `${Math.round((pos.y / 100) * roomSize.h)}px`,
+          } as React.CSSProperties}
           onClick={(e) => {
             e.stopPropagation();
             setBounce(true);
