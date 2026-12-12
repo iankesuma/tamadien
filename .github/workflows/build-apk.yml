@@ -115,7 +115,9 @@ jobs:
           AAPT=$(ls -d /usr/local/lib/android/sdk/build-tools/*/aapt2 2>/dev/null | tail -1)
           for apk in out/*.apk; do
             echo "--- badging $apk"
-            "$AAPT" dump badging "$apk" | grep -E "^package:|^application:|^launchable-activity:" | head -4 || true
+            BADGING=$("$AAPT" dump badging "$apk")
+            echo "$BADGING" | grep -E "^package:|^application:|^launchable-activity:|^sdkVersion:|^targetSdkVersion:" | head -6
+            echo "$BADGING" | grep -q "targetSdkVersion:'36'" || { echo "targetSdkVersion harus 36 untuk Play Store"; exit 1; }
           done
           APKSIGNER=$(ls -d /usr/local/lib/android/sdk/build-tools/*/apksigner 2>/dev/null | tail -1)
           if [ -n "$APKSIGNER" ]; then
