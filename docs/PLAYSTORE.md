@@ -120,9 +120,10 @@ Isi tangkapan layar: beranda, tugas, karakter + lencana, galeri 100 karakter, mi
 Tamadien adalah aplikasi edukasi offline untuk anak. Seluruh isi (100 karakter, 9 mini-game,
 modul belajar, mesin aturan 41 aksi, dan basis data 12 tabel) dibundel di dalam aplikasi dan
 berjalan tanpa jaringan. Tidak ada akun, iklan, pembelian, atau tautan keluar. Mode Orang Tua
-dibuka dengan PIN lokal; di dalamnya orang tua memverifikasi tugas, melihat dashboard, dan
-mengubah pengaturan. Izin INTERNET hanya diperlukan WebView Android untuk memuat berkas
-aplikasi dari origin lokal.
+dibuka dengan PIN lokal yang dapat dibuat sendiri oleh reviewer saat pertama membuka menu tersebut
+(tidak ada akun, tidak ada kredensial dari kami); di dalamnya orang tua memverifikasi tugas, melihat
+dashboard, mengubah pengaturan, dan menghapus seluruh data. Izin INTERNET hanya diperlukan WebView Android
+untuk memuat berkas aplikasi dari origin lokal.
 ```
 
 ## 9. Teknis rilis
