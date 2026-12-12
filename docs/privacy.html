@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kebijakan Privasi — Tamadien</title>
+<meta name="description" content="Kebijakan privasi aplikasi Tamadien — Telurnya Iman. Tidak mengumpulkan data pribadi, bekerja offline." />
+<style>
+  :root { --bg:#0d201b; --surface:#143129; --text:#eef7f1; --dim:#9db8ac; --border:#265043; --accent:#35c79c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:36px 20px 64px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:28px 0 8px; color:var(--accent); }
+  p, li { color:#dbe9e2; }
+  .meta { color:var(--dim); font-size:14px; margin-bottom:22px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin:18px 0; }
+  a { color:var(--accent); }
+  hr { border:none; border-top:1px solid var(--border); margin:32px 0; }
+  code { background:#1a3d33; padding:1px 5px; border-radius:5px; font-size:14px; }
+  footer { color:var(--dim); font-size:13px; margin-top:36px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kebijakan Privasi — Tamadien</h1>
+  <div class="meta">Aplikasi <strong>Tamadien — Telurnya Iman</strong> · paket <code>id.tamadien.app</code> · berlaku 11 Desember 2026</div>
+
+  <div class="card">
+    <strong>Ringkas:</strong> Tamadien tidak mengumpulkan, mengirim, atau menjual data pribadi siapa pun.
+    Semua data permainan tersimpan di perangkat itu sendiri. Tidak ada iklan, tidak ada analitik,
+    tidak ada pelacakan, dan tidak ada akun daring.
+  </div>
+
+  <h2>1. Data yang disimpan</h2>
+  <p>Aplikasi menyimpan data berikut <strong>hanya di penyimpanan lokal perangkat</strong>:</p>
+  <ul>
+    <li>Nama anak/panggilan dan nama hewan yang diketik saat pertama membuka aplikasi.</li>
+    <li>Data permainan: poin, level, tugas harian, riwayat verifikasi, kebun, koleksi karakter, lencana.</li>
+    <li>PIN orang tua dalam bentuk hash (bukan angka asli) untuk membuka Mode Orang Tua.</li>
+    <li>Preferensi: kota jadwal sholat, volume suara, pengaturan verifikasi.</li>
+  </ul>
+  <p>Data ini tidak pernah dikirim ke server kami maupun pihak ketiga. Menghapus aplikasi atau memakai tombol
+  <em>Reset data lokal</em> akan menghapus semuanya secara permanen.</p>
+
+  <h2>2. Izin aplikasi</h2>
+  <ul>
+    <li><code>INTERNET</code> — hanya untuk memuat tampilan aplikasi dari berkas yang sudah dibundel di dalam
+    aplikasi (WebView). Aplikasi tidak melakukan permintaan data ke internet dan tidak mengirim data apa pun.</li>
+  </ul>
+  <p>Kamera, mikrofon, lokasi, kontak, penyimpanan eksternal, dan ID iklan tidak diminta dan tidak dipakai.</p>
+
+  <h2>3. Anak-anak</h2>
+  <p>Tamadien ditujukan untuk anak dengan pendampingan orang tua. Kami tidak mengumpulkan data pribadi anak,
+  tidak menampilkan iklan, tidak menyediakan tautan keluar, dan tidak memiliki pembelian di dalam aplikasi.
+  Bagian pengaturan, verifikasi, dan penghapusan data hanya dapat dibuka dengan PIN orang tua.</p>
+
+  <h2>4. Pihak ketiga</h2>
+  <p>Tidak ada SDK iklan, analitik, media sosial, atau layanan pihak ketiga yang mengumpulkan data.
+  Aplikasi tidak memakai crash reporter daring.</p>
+
+  <h2>5. Keamanan</h2>
+  <p>Data berada di dalam sandbox aplikasi Android. PIN orang tua disimpan sebagai hash SHA-256 dengan salt
+  dan tidak dapat dibaca kembali. Aplikasi menonaktifkan pencadangan otomatis
+  (<code>android:allowBackup="false"</code>).</p>
+
+  <h2>6. Perubahan</h2>
+  <p>Bila kebijakan ini berubah, versi baru akan diterbitkan di halaman ini beserta tanggal berlakunya.</p>
+
+  <h2>7. Kontak</h2>
+  <p>Pertanyaan tentang privasi: <a href="mailto:siliankesuma01@gmail.com">siliankesuma01@gmail.com</a><br />
+  Pengembang: Aviantara Sains Kesuma, Indonesia.</p>
+
+  <hr />
+
+  <h1 id="en">Privacy Policy (English)</h1>
+  <p><strong>Tamadien</strong> collects no personal data. Everything (child name, pet name, points, tasks,
+  garden, badges, hashed parent PIN, preferences) is stored only in the app's local storage on the device
+  and is never transmitted to us or to third parties. There are no ads, no analytics, no trackers and no
+  online accounts. The <code>INTERNET</code> permission exists solely because Android's WebView loads the
+  bundled app files from a local origin. Camera, microphone, location, contacts and advertising ID are not
+  requested. The app is child-directed but collects nothing from children; parent settings, verification and
+  data reset are gated behind a parent PIN. Contact:
+  <a href="mailto:siliankesuma01@gmail.com">siliankesuma01@gmail.com</a>.</p>
+
+  <footer>© 2026 Aviantara Sains Kesuma · Tamadien — Telurnya Iman</footer>
+</main>
+</body>
+</html>

@@ -165,7 +165,7 @@ export default function Characters() {
           actions={<button className="btn block" onClick={() => setHatch(null)}>Alhamdulillah</button>}
         >
           <div className="celebrate">
-            <img src={spriteURL(hatch, { phase: 'Remaja' }, 140)} alt={hatch.nama} style={{ width: 140, height: 140, imageRendering: 'pixelated' }} />
+            <img src={spriteURL(hatch, { phase: 'Remaja' }, 140)} alt={hatch.nama} style={{ width: 140, height: 140 }} />
             <h3>{hatch.nama} si {hatch.hewan}</h3>
             <p className="sub">{hatch.tema} · {hatch.rarity}</p>
           </div>

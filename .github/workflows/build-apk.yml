@@ -41,6 +41,16 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Ensure Android SDK 36
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "$SDK/platforms/android-36" ]; then
+            yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          ls "$SDK/platforms"
+
       - name: Decode release keystore
         id: ks
         env:
@@ -65,20 +75,23 @@ jobs:
         run: |
           chmod +x gradlew
           if [ "${{ steps.ks.outputs.have }}" = "1" ]; then
-            ./gradlew --no-daemon assembleDebug assembleRelease
+            ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
           else
             ./gradlew --no-daemon assembleDebug
           fi
 
-      - name: Collect APKs
+      - name: Collect APK + AAB
         run: |
           mkdir -p out
           cp client/android/app/build/outputs/apk/debug/app-debug.apk out/Tamadien-1.0.0-debug.apk
           if [ -f client/android/app/build/outputs/apk/release/app-release.apk ]; then
             cp client/android/app/build/outputs/apk/release/app-release.apk out/Tamadien-1.0.0-release.apk
           fi
+          if [ -f client/android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp client/android/app/build/outputs/bundle/release/app-release.aab out/Tamadien-1.0.0-release.aab
+          fi
           ls -la out
-          sha256sum out/*.apk
+          sha256sum out/*
 
       - name: Verify APK contents
         run: |
@@ -112,11 +125,30 @@ jobs:
             done
           fi
 
+      - name: Verify AAB (Play Store)
+        run: |
+          AAB=out/Tamadien-1.0.0-release.aab
+          if [ ! -f "$AAB" ]; then echo "AAB tidak terbentuk (keystore ada?)"; exit 1; fi
+          python - <<'PY'
+          import zipfile, hashlib, os
+          aab = 'out/Tamadien-1.0.0-release.aab'
+          z = zipfile.ZipFile(aab)
+          n = z.namelist()
+          assert 'BundleConfig.pb' in n, 'BundleConfig.pb missing'
+          assert 'base/manifest/AndroidManifest.xml' in n, 'base manifest missing'
+          assert any(x.startswith('base/assets/public/') for x in n), 'web assets missing'
+          assert any('local-' in x and x.endswith('.js') for x in n), 'offline engine chunk missing'
+          print(aab, os.path.getsize(aab), 'bytes, entries', len(n),
+                'sha256', hashlib.sha256(open(aab, 'rb').read()).hexdigest())
+          print('AAB verification OK')
+          PY
+          jarsigner -verify -verbose:summary "$AAB" | tail -3
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Tamadien-1.0.0-apk
-          path: out/*.apk
+          path: out/*
           if-no-files-found: error
 
       - name: Publish release
@@ -125,6 +157,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete v1.0.0-apk --yes 2>/dev/null || true
-          gh release create v1.0.0-apk out/*.apk \
-            --title "Tamadien 1.0.0 — APK" \
-            --notes "Tamadien — Telurnya Iman. APK offline (server engine + SQLite ikut di dalam aplikasi). Build otomatis dari commit ${{ github.sha }}."
+          gh release create v1.0.0-apk out/* \
+            --title "Tamadien 1.0.0 — APK + AAB" \
+            --notes "Tamadien — Telurnya Iman. APK offline (server engine + SQLite ikut di dalam aplikasi) dan AAB siap unggah ke Play Console (targetSdk 36). Build otomatis dari commit ${{ github.sha }}."

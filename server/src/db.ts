@@ -74,6 +74,13 @@ const TABLES: Record<string, string[]> = {
   daily_quests: ['profile_id', 'day', 'quest', 'progress', 'claimed'],
 };
 
+const PKS: Record<string, string[]> = {
+  pet: ['id'], tasks: ['id'], inventory: ['id'], garden: ['profile_id', 'plot'],
+  owned_characters: ['profile_id', 'character_id'], settings: ['key'], verification_log: ['id'],
+  webauthn_credentials: ['id'], activity_log: ['id'], game_sessions: ['token_hash'],
+  memorization: ['profile_id', 'kind', 'ref'], daily_quests: ['profile_id', 'day', 'quest'],
+};
+
 export class SqliteStore implements Store {
   db: DatabaseSync;
 
@@ -81,6 +88,7 @@ export class SqliteStore implements Store {
     if (path !== ':memory:') mkdirSync(dirname(resolve(path)), { recursive: true });
     this.db = new DatabaseSync(path);
     this.db.exec(SCHEMA);
+    this.seedSnap(this.load());
   }
 
   load(): Data {
@@ -96,17 +104,34 @@ export class SqliteStore implements Store {
     return d;
   }
 
+  // Sidik jari baris terakhir yang ditulis, per tabel|PK. Dipakai untuk menyimpan
+  // hanya baris yang berubah (bukan DELETE + INSERT seluruh tabel tiap aksi).
+  private snap = new Map<string, string>();
+
+  private rowSig(values: any[]) {
+    return JSON.stringify(values);
+  }
+
+  private seedSnap(d: Data) {
+    this.snap.clear();
+    for (const [table, cols] of Object.entries(TABLES)) {
+      const keys = PKS[table];
+      for (const row of ((d as any)[table] || []) as any[]) {
+        const key = `${table}|${keys.map((k) => row[k]).join('\u0001')}`;
+        this.snap.set(key, this.rowSig(cols.map((c) => row[c])));
+      }
+    }
+  }
+
   save(d: Data) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       for (const table of Object.keys(TABLES)) {
-        this.db.exec(`DELETE FROM ${table}`);
         const cols = TABLES[table];
-        const rows = (d as any)[table] as any[];
-        if (!rows?.length) continue;
-        const stmt = this.db.prepare(
-          `INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
-        );
+        const keys = PKS[table];
+        const rows = (((d as any)[table] || []) as any[]);
+        const incoming = new Map<string, any[]>();
+
         for (const row of rows) {
           const values = cols.map((c) => {
             const v = row[c];
@@ -115,14 +140,56 @@ export class SqliteStore implements Store {
             if (typeof v === 'boolean') return v ? 1 : 0;
             return v as any;
           });
-          stmt.run(...(values as any[]));
+          const pk = keys.map((k) => row[k]).join('\u0001');
+          incoming.set(pk, values);
+        }
+
+        // hapus baris yang hilang
+        const where = keys.map((k) => `${k} = ?`).join(' AND ');
+        const del = this.db.prepare(`DELETE FROM ${table} WHERE ${where}`);
+        const prefix = `${table}|`;
+        for (const key of [...this.snap.keys()]) {
+          if (!key.startsWith(prefix)) continue;
+          const pk = key.slice(prefix.length);
+          if (!incoming.has(pk)) {
+            del.run(...(pk.split('\u0001') as any[]));
+            this.snap.delete(key);
+          }
+        }
+
+        // tulis baris baru/berubah
+        const upd = cols.filter((c) => !keys.includes(c));
+        const sql =
+          `INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})` +
+          (upd.length ? ` ON CONFLICT(${keys.join(',')}) DO UPDATE SET ${upd.map((c) => `${c} = excluded.${c}`).join(', ')}` : ` ON CONFLICT(${keys.join(',')}) DO NOTHING`);
+        const upsert = this.db.prepare(sql);
+        for (const [pk, values] of incoming) {
+          const sig = this.rowSig(values);
+          const key = `${table}|${pk}`;
+          if (this.snap.get(key) === sig) continue;
+          upsert.run(...(values as any[]));
+          this.snap.set(key, sig);
         }
       }
       this.db.exec('COMMIT');
     } catch (e) {
       this.db.exec('ROLLBACK');
+      this.snap.clear();
       throw e;
     }
+  }
+
+  count(table: string) {
+    try {
+      const row = this.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as any;
+      return Number(row?.n || 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  checkpoint() {
+    try { this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* ignore */ }
   }
 
   close() { this.db.close(); }

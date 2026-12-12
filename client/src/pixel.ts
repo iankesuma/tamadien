@@ -181,39 +181,54 @@ function bodyFish(g: G, ch: Character, phase: Phase) {
 }
 
 function bodySerpent(g: G, ch: Character, phase: Phase) {
-  const body = ch.color, dk = shade(ch.color, -32), belly = shade(ch.color, 44), spot = shade(ch.color, -55);
-  const baby = phase === 'Bayi';
-  const adult = phase === 'Dewasa';
-  // coiled base
-  rect(g, 3, 18, 17, 3, dk);
-  rect(g, 4, 17, 15, 2, body);
-  rect(g, 6, 15, 11, 2, body);
-  rect(g, 7, 16, 8, 1, belly);
-  // rising neck
-  rect(g, 9, 11, 4, 5, body);
-  rect(g, 10, 12, 1, 3, belly);
-  // hood + head
-  const hx = 7, hy = baby ? 6 : 4, hw = adult ? 10 : 9, hh = 7;
-  rect(g, hx, hy, hw, hh, body);
-  rect(g, hx + 1, hy - 1, hw - 2, 1, dk);
-  rect(g, hx + 2, hy + 2, hw - 4, hh - 3, shade(ch.color, 12));
-  // eyes
-  rect(g, hx + 2, hy + 2, 1, 2, EYE);
-  rect(g, hx + hw - 3, hy + 2, 1, 2, EYE);
-  // forked tongue
-  rect(g, hx + hw, hy + 4, 2, 1, '#d94a4a');
-  rect(g, hx + hw + 2, hy + 3, 1, 1, '#d94a4a');
-  rect(g, hx + hw + 2, hy + 5, 1, 1, '#d94a4a');
-  // pattern
+  const body = ch.color, dk = shade(ch.color, -34), mid = shade(ch.color, 12);
+  const belly = shade(ch.color, 52), spot = shade(ch.color, -46);
+  const s = phase === 'Bayi' ? 1 : 0;
+  // --- gulungan badan ---
+  rect(g, 6, 19, 12, 1, body);
+  rect(g, 4, 20, 16, 2, body);
+  rect(g, 6, 22, 12, 1, dk);
+  rect(g, 5, 21, 14, 1, mid);
+  rect(g, 19, 20, 2, 1, body);
+  rect(g, 21, 19, 1, 1, dk);
+  // --- leher ---
+  rect(g, 10, 12 + s, 4, 8, body);
+  rect(g, 11, 13 + s, 2, 6, belly);
+  rect(g, 10, 12 + s, 1, 8, dk);
+  // --- tudung (melebar di bahu, menyempit ke bawah) ---
+  rect(g, 8, 7 + s, 8, 1, body);
+  rect(g, 7, 8 + s, 10, 1, body);
+  rect(g, 6, 9 + s, 12, 3, body);
+  rect(g, 7, 12 + s, 10, 1, body);
+  rect(g, 8, 13 + s, 8, 1, body);
+  rect(g, 6, 9 + s, 1, 3, mid);
+  rect(g, 17, 9 + s, 1, 3, dk);
+  // --- kepala dengan garis luar gelap supaya terpisah dari tudung ---
+  const hx = 8, hy = 1 + s, hw = 8, hh = 6;
+  rect(g, hx, hy, hw, hh, dk);
+  rect(g, hx + 1, hy + 1, hw - 2, hh - 2, body);
+  rect(g, hx + 1, hy + 1, hw - 2, 1, mid);
+  // mata + mulut
+  const ex = hx + 2, ey = hy + 2;
+  rect(g, ex, ey, 1, 2, EYE);
+  rect(g, ex + 3, ey, 1, 2, EYE);
+  rect(g, ex, ey, 1, 1, '#d7ecdd');
+  rect(g, ex + 3, ey, 1, 1, '#d7ecdd');
+  rect(g, ex + 1, ey + 2, 2, 1, dk);
+  // --- pola halus ---
   if (ch.pattern === 'scale') {
-    for (let yy = hy + 1; yy < hy + hh - 1; yy += 2) rect(g, hx + 3, yy, hw - 6, 1, spot);
-    for (let xx = 6; xx < 19; xx += 3) rect(g, xx, 17, 1, 1, spot);
+    rect(g, 8, 10 + s, 1, 1, spot);
+    rect(g, 11, 9 + s, 1, 1, spot);
+    rect(g, 14, 10 + s, 1, 1, spot);
+    rect(g, 11, 11 + s, 1, 1, spot);
   } else if (ch.pattern === 'stripe') {
-    rect(g, hx + 4, hy + 1, 1, hh - 2, spot);
-    rect(g, hx + 6, hy + 1, 1, hh - 2, spot);
+    rect(g, 10, 9 + s, 1, 3, spot);
+    rect(g, 13, 9 + s, 1, 3, spot);
+  } else if (ch.pattern === 'spot') {
+    rect(g, 8, 10 + s, 1, 1, spot);
+    rect(g, 14, 10 + s, 1, 1, spot);
   }
-  void phase;
-  return { hx, hy, hw, hh };
+  return { hx: hx + 1, hy: hy + 1, hw: hw - 2, hh: hh - 2 };
 }
 
 function bodyInsect(g: G, ch: Character, phase: Phase) {
@@ -399,18 +414,47 @@ export function drawCharacter(g: G, ch: Character, opts: SpriteOpts = {}) {
   g.restore();
 }
 
+// ---------- sprite as vector ----------
+// Karakter digambar dengan fillRect pada grid 24x24. Di sini gambar tersebut direkam
+// lalu dikeluarkan sebagai SVG, sehingga tetap tajam (crisp) di semua ukuran & DPR
+// tanpa di-raster pada 96 px seperti sebelumnya.
+const S = 4; // 24 x 4 = 96 unit di dalam viewBox
 const cache = new Map<string, string>();
+
+function recordSprite(ch: Character, opts: SpriteOpts): string {
+  const out: string[] = [];
+  let sx = 1, sy = 1, tx = 0, ty = 0, fill = '#000';
+  const stack: number[][] = [];
+  const rec: any = {
+    get fillStyle() { return fill; },
+    set fillStyle(v: string) { fill = v; },
+    imageSmoothingEnabled: false,
+    fillRect(x: number, y: number, w: number, h: number) {
+      const X = Math.round((tx + x * sx) * S);
+      const Y = Math.round((ty + y * sy) * S);
+      const W = Math.round(w * sx * S);
+      const H = Math.round(h * sy * S);
+      if (W <= 0 || H <= 0) return;
+      out.push(`<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${fill}"/>`);
+    },
+    clearRect() { /* rekam kosong: latar transparan */ },
+    save() { stack.push([sx, sy, tx, ty]); },
+    restore() { const p = stack.pop(); if (p) { sx = p[0]; sy = p[1]; tx = p[2]; ty = p[3]; } },
+    translate(x: number, y: number) { tx += x * sx; ty += y * sy; },
+    scale(k: number) { sx *= k; sy *= k; },
+  };
+  drawCharacter(rec, ch, opts);
+  return out.join('');
+}
+
 export function spriteURL(ch: Character, opts: SpriteOpts = {}, px = 96): string {
   const key = `${ch.id}|${opts.phase || 'Remaja'}|${JSON.stringify(opts.equipped || {})}|${px}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const c = document.createElement('canvas');
-  c.width = c.height = 24 * 4;
-  const g = c.getContext('2d')!;
-  g.scale(4, 4);
-  g.imageSmoothingEnabled = false;
-  drawCharacter(g, ch, opts);
-  const url = c.toDataURL('image/png');
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${24 * S} ${24 * S}" ` +
+    `width="${px}" height="${px}" shape-rendering="crispEdges">${recordSprite(ch, opts)}</svg>`;
+  const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   cache.set(key, url);
   return url;
 }

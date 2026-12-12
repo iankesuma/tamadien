@@ -39,6 +39,7 @@ export default function App() {
   const [splash, setSplash] = useState(() => !sessionStorage.getItem('td_splash_done'));
   const [soundOn, setSoundOn] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [slowBusy, setSlowBusy] = useState(false);
   const [gameOpen, setGameOpen] = useState(false);
   const gameOpenRef = useRef(false);
   const pendingCeleb = useRef<any>(null);
@@ -119,6 +120,7 @@ export default function App() {
 
   const act = useCallback(async (action: string, payload: Record<string, any> = {}) => {
     setBusy(true);
+    const slowTimer = setTimeout(() => setSlowBusy(true), 320);
     try {
       const r = await call(action, payload);
       if (!r.ok) {
@@ -128,7 +130,9 @@ export default function App() {
       }
       return r;
     } finally {
+      clearTimeout(slowTimer);
       setBusy(false);
+      setSlowBusy(false);
     }
   }, [applyState, showToast]);
 
@@ -215,6 +219,7 @@ export default function App() {
   return (
     <Ctx.Provider value={ctx}>
       <div className="app">
+        {slowBusy && <div className="busybar" />}
         <div className="topbar">
           <div className="tb-pill"><span className="star">⭐</span> {state.pet.points} Poin Berkah</div>
           <button

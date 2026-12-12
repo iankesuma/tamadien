@@ -37,7 +37,19 @@ export default function Home() {
   const [renameOpen, setRenameOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [roomSize, setRoomSize] = useState({ w: 0, h: 0 });
   const roomRef = useRef<HTMLDivElement>(null);
+
+  // ukuran ruangan dipakai untuk mengubah posisi % menjadi translate px (compositor)
+  useEffect(() => {
+    const el = roomRef.current;
+    if (!el) return;
+    const measure = () => setRoomSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const iv = setInterval(() => setNow(Date.now()), 30000);
@@ -141,7 +153,7 @@ export default function Home() {
           className={`pet ${bounce ? 'bounce' : 'idle'}`}
           src={spriteURL(ch, { phase: pet.phase, equipped: pet.equipped }, 110)}
           alt={pet.name}
-          style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+          style={{ transform: `translate3d(${(pos.x / 100) * roomSize.w}px, ${(pos.y / 100) * roomSize.h}px, 0)` }}
           onClick={(e) => {
             e.stopPropagation();
             setBounce(true);
@@ -205,7 +217,7 @@ export default function Home() {
                 style={{ borderColor: p.id === pet.id ? 'var(--accent)' : undefined, background: p.id === pet.id ? 'var(--accent-soft)' : undefined }}
                 onClick={() => switchProfile(p.id)}
               >
-                <img src={spriteURL(c, { phase: p.phase }, 64)} alt="" style={{ width: 24, height: 24, imageRendering: 'pixelated' }} />
+                <img src={spriteURL(c, { phase: p.phase }, 64)} alt="" style={{ width: 24, height: 24 }} />
                 {p.child_name} · Lv {p.level}
               </button>
             );

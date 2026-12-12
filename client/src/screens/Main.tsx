@@ -136,6 +136,7 @@ function GameHost({ game, onClose }: { game: string; onClose: () => void }) {
       g.start(api);
       if ((import.meta as any).env?.DEV) (window as any).__game = { api, g };
       let last = performance.now();
+      let lastSec = -1;
       const tick = (t: number) => {
         const dt = Math.min(0.05, (t - last) / 1000);
         last = t;
@@ -143,7 +144,8 @@ function GameHost({ game, onClose }: { game: string; onClose: () => void }) {
           try { g.update(dt, api); } catch (e) { console.warn(e); }
         }
         try { g.draw(api); } catch (e) { console.warn(e); }
-        setProgress(Math.round((Date.now() - startAt.current) / 1000));
+        const sec = Math.round((Date.now() - startAt.current) / 1000);
+        if (sec !== lastSec) { lastSec = sec; setProgress(sec); }
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
