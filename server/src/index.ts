@@ -18,7 +18,7 @@ const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex');
 const hashPin = async (pin: string, salt: string) => sha256Hex(`tamadien:${salt}:${pin}:${salt}`);
 
 const app = express();
-app.use(express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '96kb' }));
 app.disable('x-powered-by');
 
 // header keamanan dasar

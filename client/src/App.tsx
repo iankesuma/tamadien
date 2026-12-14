@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { call } from './api';
 import { sound } from './sound';
 import { Ctx, Modal, Pxi } from './ui';
+import ErrorBoundary from './ErrorBoundary';
 import Splash from './screens/Splash';
 import Onboarding from './screens/Onboarding';
 import Home from './screens/Home';
@@ -241,13 +242,15 @@ export default function App() {
           </button>
         )}
 
-        {tab === 'home' && <Home />}
-        {tab === 'tasks' && <Tasks />}
-        {tab === 'chars' && <Characters />}
-        {tab === 'main' && <MainTab />}
-        {tab === 'learn' && <Belajar />}
-        {tab === 'garden' && <Garden />}
-        {tab === 'shop' && <Shop />}
+        <ErrorBoundary key={tab}>
+          {tab === 'home' && <Home />}
+          {tab === 'tasks' && <Tasks />}
+          {tab === 'chars' && <Characters />}
+          {tab === 'main' && <MainTab />}
+          {tab === 'learn' && <Belajar />}
+          {tab === 'garden' && <Garden />}
+          {tab === 'shop' && <Shop />}
+        </ErrorBoundary>
 
         <nav className="nav">
           {TABS.map((t) => (
