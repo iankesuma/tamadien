@@ -6,6 +6,8 @@ import { emptyData, type Data, type Store } from '../../shared/src/types';
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;
+PRAGMA synchronous = NORMAL;
 CREATE TABLE IF NOT EXISTS pet (
   id TEXT PRIMARY KEY, child_name TEXT NOT NULL, name TEXT NOT NULL, character_id TEXT NOT NULL,
   level INTEGER NOT NULL DEFAULT 1, xp INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 50,
@@ -57,6 +59,9 @@ CREATE TABLE IF NOT EXISTS daily_quests (
 CREATE INDEX IF NOT EXISTS idx_tasks_profile ON tasks(profile_id);
 CREATE INDEX IF NOT EXISTS idx_activity_profile ON activity_log(profile_id, at);
 CREATE INDEX IF NOT EXISTS idx_verif_profile ON verification_log(profile_id, at);
+CREATE INDEX IF NOT EXISTS idx_session_token ON game_sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_quests_profile ON daily_quests(profile_id, day);
+CREATE INDEX IF NOT EXISTS idx_memo_profile ON memorization(profile_id);
 `;
 
 const TABLES: Record<string, string[]> = {

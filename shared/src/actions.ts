@@ -387,7 +387,7 @@ export async function runAction(action: string, payload: any, ctx: ActionCtx): P
       d.verification_log.push({
         id: uid(), profile_id: pet.id, task_id: task.id, task_title: task.title,
         approved: approved ? 1 : 0, points: approved ? task.points : 0, at: now, category: task.category,
-      } as any);
+      });
       if (approved) {
         task.status = 'done';
         task.last_completed_day = dayKey(now);
@@ -466,16 +466,22 @@ export async function runAction(action: string, payload: any, ctx: ActionCtx): P
     }
     case 'claimgamereward': {
       const pet = requirePet(d); if ('ok' in (pet as any)) return pet as any;
-      const game = String(p.game || '') as GameId;
       const token = String(p.token || '');
       const hash = await ctx.sha256Hex(token);
       const sess = d.game_sessions.find((s) => s.token_hash === hash);
-      if (!sess || sess.claimed || sess.expires_at < now || sess.game !== game) {
+      if (!sess || sess.claimed || sess.expires_at < now) {
         return err('Sesi permainan tidak valid atau sudah dipakai. Mulai game dari awal ya.');
       }
-      const def = GAME_BY_ID.get(game)!;
-      const duration = Number(p.durationMs) || 0;
-      if (duration < def.minSeconds * 1000) return err('Permainan terlalu cepat. Main sampai selesai ya.');
+      // game diambil dari sesi (bukan dari klien) supaya tidak bisa dipalsukan
+      const game = sess.game as GameId;
+      const def = GAME_BY_ID.get(game);
+      if (!def) return err('Mini-game tidak dikenal.');
+      // durasi dihitung server: klien tidak bisa mengaku main 30 detik padahal baru mulai
+      const elapsed = Math.max(0, now - Number(sess.created_at || now));
+      if (elapsed < def.minSeconds * 1000) {
+        const need = Math.ceil((def.minSeconds * 1000 - elapsed) / 1000);
+        return err(`Main dulu ${need} detik lagi ya.`);
+      }
       const lastClaim = d.activity_log.filter((a) => a.profile_id === (pet as PetRow).id && (a as any).kind === 'game').sort((a, b) => b.at - a.at)[0];
       if (lastClaim && now - lastClaim.at < GAME_CLAIM_COOLDOWN_MS) {
         return err(`Tunggu ${Math.ceil((GAME_CLAIM_COOLDOWN_MS - (now - lastClaim.at)) / 1000)} detik sebelum klaim lagi.`);

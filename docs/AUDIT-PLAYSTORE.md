@@ -11,7 +11,7 @@ registrasi nama paket) yang hanya bisa dilakukan pemilik akun.**
 
 | # | Syarat Play | Bukti | Status |
 |---|---|---|---|
-| 1 | Unggah **AAB**, bukan APK | `out/Tamadien-1.0.0-release.aab` 3.310.939 B, 460 entri, `BundleConfig.pb` + `base/manifest` + `base/dex` + `base/assets/public` | LULUS |
+| 1 | Unggah **AAB**, bukan APK | `out/Tamadien-1.0.0-release.aab` 3.310.939 B, 460 entri, sha256 `318d77ca…c2b802d`; isi `BundleConfig.pb`, `base/manifest`, `base/dex` (2), `base/assets/public`; **bundel web byte-identik dengan build lokal yang diuji** (`index-DQ8LMz3l.js`, `local-CvIYN274.js`, `index-CSqOB3Qz.css`) | LULUS |
 | 2 | `targetSdk` 36 (Android 16) | `aapt2 dump badging` → `targetSdkVersion:'36'`, `compileSdkVersion='36'`; CI gagal bila bukan 36 | LULUS |
 | 3 | Ditandatangani kunci rilis (bukan debug) | cert APK & AAB: `CN=Ian Kesuma, O=AmalQuest, C=ID`; CI menolak `CN=Android Debug` | LULUS |
 | 4 | Play App Signing siap | upload key PKCS12 alias `amalquest`; arsip di `Documents/AmalQuest/keys` | LULUS (aktivasi saat unggah) |

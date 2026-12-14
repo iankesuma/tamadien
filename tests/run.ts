@@ -196,12 +196,15 @@ async function main() {
   const gs = await act('startgamesession', { game: 'ketapel' });
   ok(gs.ok && gs.token, 'sesi game token');
   ok(!(await act('claimgamereward', { game: 'ketapel', token: 'palsu', score: 30, durationMs: 20000 })).ok, 'token palsu ditolak');
-  ok(!(await act('claimgamereward', { game: 'ketapel', token: gs.token, score: 30, durationMs: 1000 })).ok, 'durasi minim ditolak');
-  const cg = await act('claimgamereward', { game: 'ketapel', token: gs.token, score: 30, durationMs: 12000 });
+  ok(!(await act('claimgamereward', { token: gs.token, score: 30 })).ok, 'klaim instan ditolak (durasi dihitung server)');
+  store.d.game_sessions.forEach((s) => { s.created_at -= 13_000; });
+  const cg = await act('claimgamereward', { token: gs.token, score: 30 });
   ok(cg.ok && cg.award > 0, 'klaim game ok');
-  ok(!(await act('claimgamereward', { game: 'ketapel', token: gs.token, score: 30, durationMs: 12000 })).ok, 'token sekali pakai');
+  ok(!(await act('claimgamereward', { token: gs.token, score: 30 })).ok, 'token sekali pakai');
   const gs2 = await act('startgamesession', { game: 'ketapel' });
-  ok(!(await act('claimgamereward', { game: 'ketapel', token: gs2.token, score: 30, durationMs: 12000 })).ok, 'cooldown 45s');
+  store.d.game_sessions.forEach((s) => { s.created_at -= 13_000; });
+  const cd = await act('claimgamereward', { token: gs2.token, score: 30 });
+  ok(!cd.ok && /Tunggu/i.test(cd.error || ''), 'cooldown 45s');
 
   // egg lock
   const eggPet = store.d.pet[0];

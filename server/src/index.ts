@@ -30,6 +30,29 @@ app.use((_req, res, next) => {
   next();
 });
 
+// Pembatas laju sederhana per IP: server ini single-user, tetapi tanpa batas
+// satu skrip yang macet bisa membanjiri antrean aksi dan mengunci UI.
+const buckets = new Map<string, { n: number; reset: number }>();
+const RATE_MAX = 200;        // permintaan
+const RATE_WINDOW = 10_000;  // per 10 detik
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api')) return next();
+  if (req.path === '/api/health') return next(); // health tidak dibatasi: dipakai untuk memantau
+  const ip = req.socket.remoteAddress || 'local';
+  const now = Date.now();
+  const b = buckets.get(ip);
+  if (!b || now > b.reset) {
+    buckets.set(ip, { n: 1, reset: now + RATE_WINDOW });
+    if (buckets.size > 2000) buckets.clear();
+    return next();
+  }
+  if (++b.n > RATE_MAX) {
+    res.setHeader('Retry-After', String(Math.ceil((b.reset - now) / 1000)));
+    return res.status(429).json({ ok: false, error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
+  }
+  next();
+});
+
 app.get('/api/health', (_req, res) => {
   // COUNT saja: tidak perlu memuat seluruh basis data untuk satu health check
   res.json({ ok: true, profiles: store.count('pet'), version: '1.0.0', time: Date.now() });

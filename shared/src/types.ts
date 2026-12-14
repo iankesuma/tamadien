@@ -52,7 +52,7 @@ export interface SettingRow { key: string; value: string; }
 
 export interface VerificationRow {
   id: string; profile_id: string; task_id: string; task_title: string;
-  approved: number; points: number; at: number;
+  approved: number; points: number; at: number; category?: string;
 }
 
 export interface CredentialRow {
