@@ -21,6 +21,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+      - name: Read version
+        run: |
+          V=$(grep -m1 'versionName' client/android/app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
+          C=$(grep -m1 'versionCode' client/android/app/build.gradle | awk '{print $2}')
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "VCODE=$C" >> "$GITHUB_ENV"
+          echo "versi $V (code $C)"
+
 
       - name: Engine tests
         run: npm test
@@ -83,12 +91,12 @@ jobs:
       - name: Collect APK + AAB
         run: |
           mkdir -p out
-          cp client/android/app/build/outputs/apk/debug/app-debug.apk out/Tamadien-1.0.0-debug.apk
+          cp client/android/app/build/outputs/apk/debug/app-debug.apk out/Tamadien-${VERSION}-debug.apk
           if [ -f client/android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp client/android/app/build/outputs/apk/release/app-release.apk out/Tamadien-1.0.0-release.apk
+            cp client/android/app/build/outputs/apk/release/app-release.apk out/Tamadien-${VERSION}-release.apk
           fi
           if [ -f client/android/app/build/outputs/bundle/release/app-release.aab ]; then
-            cp client/android/app/build/outputs/bundle/release/app-release.aab out/Tamadien-1.0.0-release.aab
+            cp client/android/app/build/outputs/bundle/release/app-release.aab out/Tamadien-${VERSION}-release.aab
           fi
           ls -la out
           sha256sum out/*
@@ -125,7 +133,7 @@ jobs:
               echo "--- signature $apk"
               CERTS=$("$APKSIGNER" verify --print-certs "$apk")
               echo "$CERTS" | grep -E "Signer #1 certificate DN|Verified using v[0-9]" | head -6
-              if [ "$apk" = "out/Tamadien-1.0.0-release.apk" ]; then
+              if [ "$apk" = "out/Tamadien-${VERSION}-release.apk" ]; then
                 echo "$CERTS" | grep -q "CN=Android Debug" && { echo "release APK ditandatangani debug key — bukan untuk Play"; exit 1; }
               fi
             done
@@ -135,7 +143,7 @@ jobs:
             BADGING=$("$AAPT" dump badging "$apk")
             echo "$BADGING" | grep -E "^uses-permission:|^application-label:|^application-icon-|^application-debuggable" || true
             if echo "$BADGING" | grep -q "application-debuggable"; then
-              [ "$apk" = "out/Tamadien-1.0.0-release.apk" ] && { echo "release APK debuggable"; exit 1; }
+              [ "$apk" = "out/Tamadien-${VERSION}-release.apk" ] && { echo "release APK debuggable"; exit 1; }
             fi
             EXTRA=$(echo "$BADGING" | grep -E "^uses-permission:" | grep -v "android.permission.INTERNET" || true)
             if [ -n "$EXTRA" ]; then echo "PERINGATAN izin tambahan:"; echo "$EXTRA"; fi
@@ -143,11 +151,12 @@ jobs:
 
       - name: Verify AAB (Play Store)
         run: |
-          AAB=out/Tamadien-1.0.0-release.aab
+          AAB=out/Tamadien-${VERSION}-release.aab
           if [ ! -f "$AAB" ]; then echo "AAB tidak terbentuk (keystore ada?)"; exit 1; fi
           python - <<'PY'
           import zipfile, hashlib, os
-          aab = 'out/Tamadien-1.0.0-release.aab'
+          import glob
+aab = glob.glob('out/*.aab')[0]
           z = zipfile.ZipFile(aab)
           n = z.namelist()
           assert 'BundleConfig.pb' in n, 'BundleConfig.pb missing'
@@ -163,7 +172,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Tamadien-1.0.0-apk
+          name: Tamadien-${VERSION}-apk
           path: out/*
           if-no-files-found: error
 
@@ -172,7 +181,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete v1.0.0-apk --yes 2>/dev/null || true
-          gh release create v1.0.0-apk out/* \
-            --title "Tamadien 1.0.0 — APK + AAB" \
+          gh release delete "v${VERSION}-apk" --yes 2>/dev/null || true
+          gh release create "v${VERSION}-apk" out/* \
+            --title "Tamadien ${VERSION} — APK + AAB" \
             --notes "Tamadien — Telurnya Iman. APK offline (server engine + SQLite ikut di dalam aplikasi) dan AAB siap unggah ke Play Console (targetSdk 36). Build otomatis dari commit ${{ github.sha }}."
