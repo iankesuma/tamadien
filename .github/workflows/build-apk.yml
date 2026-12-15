@@ -156,7 +156,7 @@ jobs:
           python - <<'PY'
           import zipfile, hashlib, os
           import glob
-aab = glob.glob('out/*.aab')[0]
+          aab = glob.glob('out/*.aab')[0]
           z = zipfile.ZipFile(aab)
           n = z.namelist()
           assert 'BundleConfig.pb' in n, 'BundleConfig.pb missing'
