@@ -55,7 +55,7 @@ app.use((req, res, next) => {
 
 app.get('/api/health', (_req, res) => {
   // COUNT saja: tidak perlu memuat seluruh basis data untuk satu health check
-  res.json({ ok: true, profiles: store.count('pet'), version: '1.0.0', time: Date.now() });
+  res.json({ ok: true, profiles: store.count('pet'), version: '1.1.0', time: Date.now() });
 });
 
 // Satu aksi pada satu waktu: load -> run -> save harus atomik. Tanpa ini dua permintaan

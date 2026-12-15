@@ -104,23 +104,45 @@ export function hijriParts(ts = Date.now()): { day: number; month: number; year:
 }
 
 // ---------- streak ----------
+// Streak ibadah tahan hari kosong: 2 "penunda" per bulan + mode libur (sakit/mudik).
+// Hewan tidak pernah mati karena streak; penunda hanya menjaga angka tetap tumbuh.
+export const FREEZE_PER_MONTH = 2;
+
 export function ibadahStreak(d: Data, profileId: string, today = dayKey()): number {
   const days = new Set(
     d.verification_log
       .filter((v) => v.profile_id === profileId && v.approved && (v as any).category === 'ibadah')
       .map((v) => dayKey(v.at)),
   );
+  const hFrom = getSetting(d, 'holiday_from', '');
+  const hTo = getSetting(d, 'holiday_to', '');
+  const inHoliday = (day: string) => !!hFrom && !!hTo && day >= hFrom && day <= hTo;
+  const bridged: Record<string, number> = {};
   let streak = 0;
   let cursor = today;
-  let graceUsed = false;
   for (let i = 0; i < 400; i++) {
     if (days.has(cursor)) {
       streak++;
       cursor = shiftDay(cursor, -1);
-    } else if (!graceUsed) {
-      graceUsed = true;
+      continue;
+    }
+    if (inHoliday(cursor)) {
+      cursor = shiftDay(cursor, -1); // hari libur tidak memutus dan tidak menambah
+      continue;
+    }
+    if (i === 0) {
+      cursor = shiftDay(cursor, -1); // hari ini belum diisi: belum dianggap putus
+      continue;
+    }
+    const month = cursor.slice(0, 7);
+    const used = bridged[month] || 0;
+    const total = Object.values(bridged).reduce((a, b) => a + b, 0);
+    if (used < FREEZE_PER_MONTH && (streak > 0 || total < FREEZE_PER_MONTH)) {
+      bridged[month] = used + 1;
       cursor = shiftDay(cursor, -1);
-    } else break;
+      continue;
+    }
+    break;
   }
   return streak;
 }

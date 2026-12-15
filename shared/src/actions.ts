@@ -30,7 +30,7 @@ export interface ActionCtx {
 const ACTIONS = new Set([
   'getstate', 'getparentstatus', 'createpet', 'createprofile', 'switchprofile', 'renamepet', 'renameprofile',
   'resetpet', 'completetask', 'addtask', 'deletetask', 'approvetask', 'rejecttask', 'getverificationhistory',
-  'getparentdashboard', 'setverifysettings', 'claimquestreward', 'startgamesession', 'claimgamereward',
+  'getparentdashboard', 'setverifysettings',  'claimquestreward', 'startgamesession', 'claimgamereward', 'setplayrules', 'setholiday',
   'buyitem', 'useitem', 'equipitem', 'movehomeitem', 'buycharacter', 'buyegg', 'plantcrop', 'watercrop',
   'harvestcrop', 'careegg', 'sleep', 'markprogress', 'setuppin', 'verifypin', 'changepin',
   'endparentsession', 'startbiometricregister', 'finishbiometricregister', 'startbiometriclogin',
@@ -51,6 +51,18 @@ function requirePet(d: Data): PetRow | ActionErr {
   return p || err('Belum ada profil. Buat profil dulu ya.');
 }
 const isObj = (x: any) => x && typeof x === 'object';
+
+// ---------- aturan main (kunci game & batas menit) ----------
+function approvedToday(d: Data, profileId: string, today: string): boolean {
+  return d.verification_log.some((v) => v.profile_id === profileId && v.approved && dayKey(v.at) === today);
+}
+function playMinutes(d: Data, profileId: string, day: string): number {
+  return Math.max(0, Number(getSetting(d, `play_min:${day}:${profileId}`, '0')) || 0);
+}
+function gamesLocked(d: Data, pet: PetRow, now: number): boolean {
+  if (getSetting(d, 'lock_games', '0') !== '1') return false;
+  return !approvedToday(d, pet.id, dayKey(now));
+}
 
 function verificationRequired(d: Data, category: Category): boolean {
   if (category === 'ibadah') return true;
@@ -204,6 +216,12 @@ function stateFor(d: Data, pet: PetRow, now: number) {
       verifySchool: getSetting(d, 'verify_school', '0') === '1',
       verifyHome: getSetting(d, 'verify_home', '0') === '1',
       activeProfile: pet.id,
+      lockGames: getSetting(d, 'lock_games', '0') === '1',
+      playLimitMin: Math.max(0, Number(getSetting(d, 'play_limit_min', '0')) || 0),
+      playMinutes: playMinutes(d, pet.id, dayKey(now)),
+      gamesLocked: gamesLocked(d, pet, now),
+      holidayFrom: getSetting(d, 'holiday_from', ''),
+      holidayTo: getSetting(d, 'holiday_to', ''),
     },
     homeFloors: floors,
     counts: {
@@ -411,12 +429,17 @@ export async function runAction(action: string, payload: any, ctx: ActionCtx): P
       const gate = needParent(); if (gate) return gate;
       const today = dayKey(now);
       const days = Array.from({ length: 7 }, (_, i) => shiftDay(today, -6 + i));
+      const start7 = Date.parse(days[0] + 'T00:00:00');
       const rows = d.pet.map((pet) => {
         const perDay = days.map((day) => d.activity_log
           .filter((a) => a.profile_id === pet.id && dayKey(a.at) === day && a.delta > 0)
           .reduce((s, a) => s + a.delta, 0));
         const mem = d.memorization.filter((m) => m.profile_id === pet.id);
         const last = d.activity_log.filter((a) => a.profile_id === pet.id).sort((a, b) => b.at - a.at)[0];
+        const ver7 = d.verification_log.filter((v) => v.profile_id === pet.id && v.approved && v.at >= start7);
+        const byCat: Record<string, number> = { ibadah: 0, sekolah: 0, rumah: 0 };
+        ver7.forEach((v) => { const c = (v as any).category || 'ibadah'; if (c in byCat) byCat[c] += 1; });
+        const bestIdx = perDay.reduce((bi, x, i) => (x > perDay[bi] ? i : bi), 0);
         return {
           id: pet.id, child_name: pet.child_name, name: pet.name, points: pet.points, level: levelOf(pet.xp),
           phase: phaseOf(levelOf(pet.xp)), character: CHAR_BY_ID.get(pet.character_id) || null,
@@ -426,15 +449,58 @@ export async function runAction(action: string, payload: any, ctx: ActionCtx): P
           asmaHafal: mem.filter((m) => m.kind === 'asma' && m.status === 'hafal').length,
           streak: ibadahStreak(d, pet.id), lastActivity: last ? { text: last.text, at: last.at } : null,
           badges: badgeState(d, pet).filter((b) => b.unlocked).length,
+          tasks7: ver7.length, byCat, bestDay: { day: days[bestIdx], points: perDay[bestIdx] || 0 },
         };
       });
-      return { ok: true, dashboard: { days, profiles: rows } };
+      return {
+        ok: true,
+        dashboard: {
+          days, profiles: rows,
+          rules: {
+            lockGames: getSetting(d, 'lock_games', '0') === '1',
+            playLimitMin: Math.max(0, Number(getSetting(d, 'play_limit_min', '0')) || 0),
+            holidayFrom: getSetting(d, 'holiday_from', ''),
+            holidayTo: getSetting(d, 'holiday_to', ''),
+          },
+        },
+      };
     }
     case 'setverifysettings': {
       const gate = needParent(); if (gate) return gate;
       if (typeof p.school === 'boolean') setSetting(d, 'verify_school', p.school ? '1' : '0');
       if (typeof p.home === 'boolean') setSetting(d, 'verify_home', p.home ? '1' : '0');
       return { ok: true, verifySchool: getSetting(d, 'verify_school', '0') === '1', verifyHome: getSetting(d, 'verify_home', '0') === '1' };
+    }
+    case 'setplayrules': {
+      const gate = needParent(); if (gate) return gate;
+      if (typeof p.lockGames === 'boolean') setSetting(d, 'lock_games', p.lockGames ? '1' : '0');
+      if (p.playLimitMin !== undefined) {
+        const n = Math.max(0, Math.min(180, Math.round(Number(p.playLimitMin) || 0)));
+        setSetting(d, 'play_limit_min', String(n));
+      }
+      return {
+        ok: true,
+        lockGames: getSetting(d, 'lock_games', '0') === '1',
+        playLimitMin: Math.max(0, Number(getSetting(d, 'play_limit_min', '0')) || 0),
+      };
+    }
+    case 'setholiday': {
+      const gate = needParent(); if (gate) return gate;
+      const from = String(p.from || '').trim();
+      const to = String(p.to || '').trim();
+      if (!from && !to) {
+        setSetting(d, 'holiday_from', '');
+        setSetting(d, 'holiday_to', '');
+        return { ok: true, holidayFrom: '', holidayTo: '' };
+      }
+      const re = /^\d{4}-\d{2}-\d{2}$/;
+      if (!re.test(from) || !re.test(to)) return err('Tanggal harus format YYYY-MM-DD.');
+      if (to < from) return err('Tanggal selesai harus setelah tanggal mulai.');
+      const days = Math.round((Date.parse(to + 'T00:00:00') - Date.parse(from + 'T00:00:00')) / 86400000);
+      if (!Number.isFinite(days) || days > 60) return err('Mode libur maksimal 60 hari.');
+      setSetting(d, 'holiday_from', from);
+      setSetting(d, 'holiday_to', to);
+      return { ok: true, holidayFrom: from, holidayTo: to };
     }
     case 'claimquestreward': {
       const pet = requirePet(d); if ('ok' in (pet as any)) return pet as any;
@@ -458,6 +524,12 @@ export async function runAction(action: string, payload: any, ctx: ActionCtx): P
       if (!def) return err('Mini-game tidak dikenal.');
       const phase = phaseOf(levelOf((pet as PetRow).xp));
       if (def.eggLocked && phase === 'Telur') return err('Game ini terbuka setelah telur menetas (level 2).');
+      if (gamesLocked(d, pet as PetRow, now)) {
+        return err('Main terbuka setelah Ayah/Bunda memverifikasi minimal satu tugas hari ini.');
+      }
+      const limit = Math.max(0, Number(getSetting(d, 'play_limit_min', '0')) || 0);
+      const used = playMinutes(d, (pet as PetRow).id, dayKey(now));
+      if (limit > 0 && used >= limit) return err(`Batas main hari ini (${limit} menit) sudah habis. Besok lagi ya.`);
       const token = ctx.randomToken();
       const hash = await ctx.sha256Hex(token);
       d.game_sessions = d.game_sessions.filter((s) => s.expires_at > now - 3600_000);
@@ -481,6 +553,12 @@ export async function runAction(action: string, payload: any, ctx: ActionCtx): P
       if (elapsed < def.minSeconds * 1000) {
         const need = Math.ceil((def.minSeconds * 1000 - elapsed) / 1000);
         return err(`Main dulu ${need} detik lagi ya.`);
+      }
+      // catat menit bermain untuk batas harian
+      const mins = Math.max(0, Math.round(elapsed / 60000));
+      if (mins > 0) {
+        const day = dayKey(now);
+        setSetting(d, `play_min:${day}:${(pet as PetRow).id}`, String(playMinutes(d, (pet as PetRow).id, day) + mins));
       }
       const lastClaim = d.activity_log.filter((a) => a.profile_id === (pet as PetRow).id && (a as any).kind === 'game').sort((a, b) => b.at - a.at)[0];
       if (lastClaim && now - lastClaim.at < GAME_CLAIM_COOLDOWN_MS) {

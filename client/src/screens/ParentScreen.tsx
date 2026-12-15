@@ -3,6 +3,7 @@ import { STARTERS, CHAR_BY_ID } from '../../../shared/src/characters';
 import { TASK_SUGGESTIONS } from '../../../shared/src/catalog';
 import { spriteURL } from '../pixel';
 import { useApp, Pxi, Modal, Section, Toggle, fmtDate, fmtTime } from '../ui';
+import { WeeklyReport, PlayRules, HolidayCard, BackupCard } from './ParentExtra';
 
 type Tab = 'verify' | 'progress' | 'manage';
 
@@ -120,6 +121,7 @@ export default function ParentScreen({ onExit }: { onExit: () => void }) {
               );
             })}
           </Section>
+          <WeeklyReport dash={dash} />
           <div className="card">
             <div className="card-title">Catatan</div>
             <p className="sub">Poin 7 hari dihitung dari aktivitas positif (tugas, quest, panen, mini-game). Pembelian tidak mengurangi angka ini.</p>
@@ -270,6 +272,10 @@ function Manage() {
           />
         </div>
       </Section>
+
+      <PlayRules reload={refresh} />
+      <HolidayCard reload={refresh} />
+      <BackupCard />
 
       <Section title="Zona Reset">
         <div className="card">

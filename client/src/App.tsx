@@ -75,6 +75,29 @@ export default function App() {
     }
   }, []);
 
+  // Tombol back Android: tutup modal -> keluar dari layar orang tua -> kembali ke Beranda -> keluar app.
+  useEffect(() => {
+    let remove: (() => void) | undefined;
+    (async () => {
+      try {
+        const { Capacitor } = await import('@capacitor/core');
+        if (!Capacitor.isNativePlatform()) return;
+        const { App: CapApp } = await import('@capacitor/app');
+        const handle = await CapApp.addListener('backButton', () => {
+          if (document.querySelector('.overlay')) {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            return;
+          }
+          if (parentMode) { setParentMode(null); return; }
+          if (tab !== 'home') { setTab('home'); return; }
+          CapApp.exitApp();
+        });
+        remove = () => { handle.remove(); };
+      } catch { /* web: tanpa plugin */ }
+    })();
+    return () => remove?.();
+  }, [tab, parentMode]);
+
   const refresh = useCallback(async () => {
     const r = await call('getstate');
     if (r.ok) applyState(r.state);

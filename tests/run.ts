@@ -6,7 +6,8 @@ import {
   BADGES, GAMES, HOME_ITEMS, QUESTS, RAMADAN_TASKS, SEED_TASKS, SHOP_ITEMS, TASK_SUGGESTIONS,
 } from '../shared/src/catalog';
 import { ASMAUL_HUSNA, CITIES, DOA, HIJAIYAH, JUZ_AMMA, SHOLAT_STEPS, WUDU_STEPS } from '../shared/src/learning';
-import { levelOf, phaseOf, dayKey, prayerTimes } from '../shared/src/rules';
+import { levelOf, phaseOf, dayKey, prayerTimes, ibadahStreak } from '../shared/src/rules';
+import { SCHEMA_VERSION, exportSnapshot, importSnapshot, migrate } from '../shared/src/persist';
 import { createHash, randomBytes } from 'node:crypto';
 
 let pass = 0;
@@ -79,7 +80,7 @@ async function main() {
   eq(WUDU_STEPS.length, 11, '11 langkah wudu');
   eq(SHOLAT_STEPS.length, 12, '12 langkah sholat');
   eq(HIJAIYAH.length, 28, '28 huruf hijaiyah');
-  eq(ACTION_NAMES.length, 41, '41 aksi server');
+  eq(ACTION_NAMES.length, 43, '43 aksi server');
 
   // ---------- level math ----------
   eq(levelOf(0), 1, 'level xp 0');
@@ -294,6 +295,59 @@ async function main() {
   // ---------- states ----------
   const st2 = (await act('getstate')).state;
   ok(st2.pet, 'state akhir');
+
+  // ---------- v1.1: aturan main, libur, penunda streak, migrasi ----------
+  await act('verifypin', { pin: '1234' });
+  // bersihkan verifikasi hari ini agar kunci game bisa diuji dari nol
+  const keepVerif = store.d.verification_log.filter((v) => dayKey(v.at) !== dayKey());
+  store.d.verification_log = keepVerif;
+  const pr = await act('setplayrules', { lockGames: true, playLimitMin: 15 });
+  ok(pr.ok && pr.lockGames === true && pr.playLimitMin === 15, 'setplayrules tersimpan');
+  const blocked = await act('startgamesession', { game: 'ketapel' });
+  ok(!blocked.ok && /verifikasi/i.test(blocked.error || ''), 'game terkunci sebelum verifikasi hari ini');
+
+  // setujui satu tugas hari ini -> game terbuka
+  const openTask = store.d.tasks.find((t) => t.status === 'open')!;
+  await act('completetask', { taskId: openTask.id });
+  const ap2 = await act('approvetask', { taskId: openTask.id });
+  ok(ap2.ok, 'approve membuka kunci game');
+  const unlocked = await act('startgamesession', { game: 'ketapel' });
+  ok(unlocked.ok, 'game terbuka setelah verifikasi');
+
+  // batas main: tandai 20 menit terpakai -> sesi baru ditolak
+  const today = dayKey();
+  const petId = store.d.pet[0].id;
+  store.d.settings.push({ key: `play_min:${today}:${petId}`, value: '20' });
+  const over = await act('startgamesession', { game: 'ketapel' });
+  ok(!over.ok && /Batas main/i.test(over.error || ''), 'batas main harian berlaku');
+  await act('setplayrules', { lockGames: false, playLimitMin: 0 });
+
+  // mode libur tidak memutus streak
+  const dayAgo = (n: number) => dayKey(Date.now() - n * 86400000);
+  store.d.verification_log.length = 0;
+  store.d.verification_log.push(
+    { id: 'v1', profile_id: petId, task_id: 't', task_title: 'x', approved: 1, points: 10, at: Date.now() - 3 * 86400000, category: 'ibadah' },
+    { id: 'v2', profile_id: petId, task_id: 't', task_title: 'x', approved: 1, points: 10, at: Date.now() - 2 * 86400000, category: 'ibadah' },
+  );
+  ok(ibadahStreak(store.d, petId, dayKey()) >= 2, 'penunda menjaga streak saat 1 hari kosong');
+  store.d.verification_log.length = 0;
+  const hol = await act('setholiday', { from: dayAgo(4), to: dayAgo(1) });
+  ok(hol.ok, 'setholiday tersimpan');
+  ok(ibadahStreak(store.d, petId, dayKey()) === 0, 'libur tanpa verifikasi tidak menciptakan streak');
+  ok(!(await act('setholiday', { from: '2026-12-10', to: '2026-01-01' })).ok, 'rentang libur terbalik ditolak');
+  await act('setholiday', { from: '', to: '' });
+
+  // migrasi & impor/ekspor
+  const legacy = JSON.parse(JSON.stringify(store.d));
+  delete (legacy.settings as any[]).find((s: any) => s.key === 'schema_version')?.value;
+  legacy.verification_log = [{ id: 'x', profile_id: petId, task_id: 't', task_title: 'a', approved: 1, points: 5, at: Date.now() }];
+  const mig = migrate(legacy);
+  ok(mig.verification_log[0].category === 'ibadah', 'migrasi v1 menambah category');
+  ok(Number((mig.settings as any[]).find((s: any) => s.key === 'schema_version')?.value) === SCHEMA_VERSION, 'versi skema distempel');
+  const file = exportSnapshot(mig, Date.now());
+  ok((importSnapshot(JSON.stringify(file)) as any).ok === true, 'ekspor lalu impor berhasil');
+  ok((importSnapshot('bukan json') as any).ok === false, 'impor teks rusak ditolak');
+  ok((importSnapshot(JSON.stringify({ app: 'lain', pet: [] })) as any).ok === false, 'impor aplikasi lain ditolak');
 
   console.log(`\n${pass} PASS, ${fails.length} FAIL`);
   for (const f of fails) console.log('  ✗', f);

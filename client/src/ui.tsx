@@ -20,9 +20,18 @@ export function Furn({ k, size = 44, style }: { k: string; size?: number; style?
 }
 
 export function Modal({ title, children, onClose, actions }: { title?: string; children: React.ReactNode; onClose?: () => void; actions?: React.ReactNode }) {
+  React.useEffect(() => {
+    if (!onClose) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
     <div className="overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div className="modal" role="dialog" aria-modal="true">
+        {onClose && (
+          <button className="modal-x" aria-label="Tutup" onClick={onClose}>×</button>
+        )}
         {title && <h3>{title}</h3>}
         {children}
         {actions && <div className="modal-actions">{actions}</div>}

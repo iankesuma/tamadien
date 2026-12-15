@@ -11,9 +11,13 @@ const ART: Record<string, string> = {
 };
 
 export default function MainTab() {
-  const { state, act } = useApp();
+  const { state, act, showToast } = useApp();
   const pet = state.pet;
   const [open, setOpen] = useState<string | null>(null);
+  const lockedByRule = !!state.settings?.gamesLocked;
+  const limit = Number(state.settings?.playLimitMin || 0);
+  const usedMin = Number(state.settings?.playMinutes || 0);
+  const limitReached = limit > 0 && usedMin >= limit;
 
   return (
     <div className="page">
@@ -23,18 +27,39 @@ export default function MainTab() {
       </div>
       <p className="sub">Hadiah poin = XP · senang +5 · token sesi sekali pakai.</p>
 
+      {lockedByRule && (
+        <div className="card mt12" style={{ borderColor: 'var(--accent)' }}>
+          <b>Main masih terkunci</b>
+          <p className="sub mt8">Minta Ayah/Bunda memverifikasi minimal satu tugas hari ini. Setelah itu mini-game terbuka.</p>
+        </div>
+      )}
+      {!lockedByRule && limit > 0 && (
+        <div className="card mt12">
+          <b>Main hari ini: {usedMin}/{limit} menit</b>
+          <p className="sub mt8">Batas diatur orang tua di Mode Orang Tua → Kelola.</p>
+        </div>
+      )}
+
       <div className="gamegrid mt12">
         {GAMES.map((g) => {
-          const locked = g.eggLocked && pet.phase === 'Telur';
+          const locked = (g.eggLocked && pet.phase === 'Telur') || lockedByRule || limitReached;
+          const reason = lockedByRule
+            ? 'Menunggu verifikasi tugas hari ini'
+            : limitReached
+              ? 'Batas main hari ini habis'
+              : 'Terbuka setelah telur menetas';
           return (
             <button
               key={g.id}
               className={`gamecard ${locked ? 'locked' : ''}`}
-              onClick={() => { if (locked) return; sound.play('game_start'); setOpen(g.id); }}
+              onClick={() => {
+                if (locked) { showToast(reason, true); return; }
+                sound.play('game_start'); setOpen(g.id);
+              }}
             >
               <img className="art" src={iconURL(ART[g.id] || 'star', '#35c79c', '#f2a93b')} alt="" />
               <div className="gn">{g.name}</div>
-              <div className="gb">{locked ? 'Terbuka setelah telur menetas' : g.blurb}</div>
+              <div className="gb">{locked ? reason : g.blurb}</div>
               <div className="gc">cap {g.cap}⭐</div>
             </button>
           );

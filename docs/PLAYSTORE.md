@@ -1,4 +1,4 @@
-# Rencana & Checklist Rilis Play Store — Tamadien 1.0.0
+# Rencana & Checklist Rilis Play Store — Tamadien 1.1.0
 
 Status teknis: **siap unggah** (AAB bertanda tangan, targetSdk 36, kebijakan privasi daring, aset listing lengkap).
 Yang tersisa hanya langkah akun di Play Console yang harus dilakukan pemilik akun.
@@ -64,6 +64,10 @@ UNTUK ORANG TUA
 • Dashboard 7 hari: poin, tugas selesai, kebiasaan, dan riwayat keputusan.
 • Kelola tugas dan tambah tugas sendiri, atur suara & saklar verifikasi, kelola profil, dan reset hewan tanpa menghapus poin.
 • Semua pengaturan penting di balik PIN orang tua.
+• Kunci mini-game sampai ada tugas yang diverifikasi orang tua, plus batas menit main harian.
+• Mode libur (sakit/mudik): streak tidak putus dan tugas tidak dihitung.
+• Rapor mingguan siap dibagikan ke WhatsApp dan berkas cadangan yang bisa dipulihkan saat ganti HP.
+
 
 AMAN DAN TANPA IKLAN
 • Tanpa iklan, tanpa pembelian di dalam aplikasi, tanpa analitik, tanpa akun daring.
