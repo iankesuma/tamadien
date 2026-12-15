@@ -1,6 +1,6 @@
 import zipfile, hashlib, glob, os
 
-aab = r'C:\Users\lenovo\Projects\tamadien\out\Tamadien-1.0.0-release.aab'
+aab = glob.glob(r'C:\Users\lenovo\Projects\tamadien\out\*.aab')[0]
 base = r'C:\Users\lenovo\Projects\tamadien\client\dist'
 z = zipfile.ZipFile(aab)
 names = z.namelist()

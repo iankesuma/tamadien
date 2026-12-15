@@ -1,4 +1,19 @@
-# Audit Kesiapan Play Store — Tamadien 1.0.0
+# Audit Kesiapan Play Store — Tamadien
+
+## Status artefak terbaru (v1.1.0)
+
+| Item | Nilai |
+|---|---|
+| AAB | `Tamadien-1.1.0-release.aab` · 3.326.660 B · sha256 `816a9724…1bdeb12` |
+| versionCode / versionName | **2 / 1.1.0** |
+| targetSdk / compileSdk | 36 / 36 (Android 16) |
+| Tanda tangan | `CN=Ian Kesuma, O=AmalQuest, C=ID` (upload key) |
+| Bundel web | byte-identik dengan `client/dist` (9 berkas, termasuk chunk plugin Capacitor) |
+| Plugin native | `@capacitor/app` (back button), `@capacitor/preferences` (cermin penyimpanan) |
+| CI | run `49428994446` success · "versi 1.1.0 (code 2)" |
+
+Fitur baru yang ikut terkirim: backup/restore ber-PIN, cermin native, streak freeze + mode libur,
+kunci mini-game + batas menit, rapor mingguan + kartu share, migrasi skema `v1→v2`, tombol back Android.
 
 Tanggal: 12 Desember 2026 · artefak: run CI `49036128119` (success) · commit `feat(parent): hapus semua data + panel privasi`
 

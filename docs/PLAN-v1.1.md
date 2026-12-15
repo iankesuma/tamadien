@@ -87,7 +87,12 @@ Indonesia masih waspada pada AI untuk anak.
 
 ## 4. Rencana rilis
 
-### v1.1 — "Tahan kehilangan & retensi" (±2 minggu)
+### v1.1 — "Tahan kehilangan & retensi" — **SELESAI** (rilis 1.1.0, versionCode 2)
+
+Sudah dikirim: backup/restore ber-PIN + cermin `@capacitor/preferences`, streak freeze 2/bulan + mode libur,
+kunci Main sampai ada verifikasi + batas menit, rapor mingguan + kartu share, `schemaVersion` + `migrate()`,
+back button Android (tutup modal → Beranda → keluar), ErrorBoundary per tab.
+**Belum:** store selector `useSyncExternalStore` (masih Context penuh) — dikerjakan di v1.2.
 
 1. **Backup/restore** file `.tamadien` (ekspor-impor ber-PIN) + cermin `@capacitor/preferences`.
 2. **Streak freeze** (2/bulan otomatis) + mode libur; pastikan hewan tidak pernah mundur fase.
